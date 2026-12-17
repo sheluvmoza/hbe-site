@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HBE — Competitive VALORANT Display &amp; Utility Suite</title>
+  <meta name="description" content="HBE is an ultra-lightweight (< 50 MB RAM) Windows utility for competitive VALORANT players: instant stretched resolution hotkeys, stretch preview, crosshair library, sensitivity converter, and network diagnostics." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='36' fill='%23000000'/%3E%3Cpath d='M100 22L170 62.5V137.5L142 121.5V78.5L100 54.5L58 78.5V121.5L30 137.5V62.5Z' fill='%23ffffff'/%3E%3Cpath d='M100 68L128 84V116L100 132L72 116V84Z' fill='%23ffffff'/%3E%3Cpath d='M56 152.5L82 137.5L100 148L118 137.5L144 152.5L100 178Z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #070709;
+      --bg-elevated: #0d0d11;
+      --bg-card: #101015;
+      --bg-well: #0a0a0e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f5f5f7;
+      --text-secondary: #8f94a0;
+      --text-muted: #5a5f6b;
+      --accent: #ff4d42;
+      --accent-hover: #ff6258;
+      --accent-soft: rgba(255, 77, 66, 0.14);
+      --accent-glow: rgba(255, 77, 66, 0.35);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.12);
+      --warning: #f59e0b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --mx: 50%;
+      --my: 20%;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 55% at 50% 10%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 10%, #000 35%, transparent 100%);
+    }
+
+    .bg-spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(750px 420px at var(--mx) var(--my), rgba(255, 77, 66, 0.085), transparent 65%),
+        radial-gradient(900px 460px at 50% -80px, rgba(255, 77, 66, 0.13), transparent 70%);
+    }
+
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #ff8a65);
+      box-shadow: 0 0 12px var(--accent);
+      z-index: 200;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(7, 7, 9, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+
+    .brand-logo-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #000;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.06);
+      transition: transform 0.25s var(--ease-out), border-color 0.25s ease;
+    }
+
+    .brand:hover .brand-logo-wrap {
+      transform: scale(1.06) rotate(-3deg);
+      border-color: rgba(255, 77, 66, 0.55);
+    }
+
+    .brand-wordmark { font-weight: 800; font-size: 17px; letter-spacing: 0.08em; }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .nav-links a { position: relative; padding: 4px 0; transition: color 0.18s ease; }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      height: 1.5px;
+      background: var(--accent);
+      transition: width 0.22s var(--ease-out);
+    }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .kbd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      transition: border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .kbd-trigger:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+    .kbd-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-base);
+      color: var(--text-primary);
+    }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      overflow: hidden;
+      transition: transform 0.16s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff5348 0%, #e63e34 100%);
+      color: #fff;
+      box-shadow: 0 0 26px rgba(255, 77, 66, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 70%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.55s ease;
+    }
+
+    .btn-primary:hover::before { left: 140%; }
+    .btn-primary:hover {
+      box-shadow: 0 0 38px rgba(255, 77, 66, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: #17171d;
+      transform: translateY(-2px);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; }
+
+    .hero { padding: 64px 0 42px; text-align: center; position: relative; }
+
+    .hero-emblem {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 22px;
+      border-radius: 20px;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 0 50px rgba(255, 77, 66, 0.18), 0 18px 40px rgba(0, 0, 0, 0.7);
+      animation: floatLogo 5s ease-in-out infinite;
+    }
+
+    .hero-emblem::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 77, 66, 0.22);
+      animation: pulseRing 3.2s ease-out infinite;
+    }
+
+    @keyframes floatLogo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes pulseRing { 0% { transform: scale(0.95); opacity: 0.7; } 70%, 100% { transform: scale(1.16); opacity: 0; } }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(16, 16, 21, 0.85);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: blinkPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes blinkPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.85); } }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      max-width: 860px;
+      margin: 0 auto 18px;
+    }
+
+    .hero h1 .gradient-accent {
+      background: linear-gradient(120deg, #ff6a60 0%, #ff4d42 45%, #ff9370 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 1.7vw, 1.15rem);
+      color: var(--text-secondary);
+      max-width: 650px;
+      margin: 0 auto 30px;
+    }
+
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 34px;
+    }
+
+    .hero-stats {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 12px 22px;
+      border-radius: 14px;
+      background: rgba(16, 16, 21, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .hero-stat { display: flex; align-items: center; gap: 8px; }
+    .hero-stat strong { color: var(--text-primary); font-family: var(--font-mono); font-weight: 700; }
+
+    .showcase-perspective { perspective: 1400px; margin-top: 38px; }
+
+    .app-showcase {
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 38px 90px rgba(0, 0, 0, 0.85), 0 0 80px rgba(255, 77, 66, 0.08);
+      text-align: left;
+      transform-style: preserve-3d;
+      transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+    }
+
+    .window-titlebar {
+      height: 38px;
+      background: #050507;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .window-title-left { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: 0.04em; color: var(--text-primary); }
+    .window-controls { display: flex; gap: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    .app-shell { display: grid; grid-template-columns: 224px 1fr; min-height: 520px; }
+
+    .app-sidebar {
+      background: #09090c;
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 14px; }
+    .sidebar-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.06em; }
+
+    .sidebar-group-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 10px 10px 6px;
+      font-weight: 600;
+    }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 3px; }
+
+    .sidebar-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: left;
+      transition: background 0.16s ease, color 0.16s ease;
+      position: relative;
+    }
+
+    .sidebar-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+    .sidebar-btn.active {
+      color: var(--text-primary);
+      background: linear-gradient(90deg, rgba(255, 77, 66, 0.18), rgba(255, 77, 66, 0.03));
+      border: 1px solid rgba(255, 77, 66, 0.35);
+    }
+
+    .sidebar-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .alt-hint { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 8px 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-line { display: flex; align-items: center; gap: 8px; }
+    .dot-gray { width: 6px; height: 6px; border-radius: 50%; background: #525660; }
+    .dot-green { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    .app-main { padding: 22px 26px; background: var(--bg-base); }
+
+    .app-main-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .app-main-header h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .app-main-header p { font-size: 12.5px; color: var(--text-secondary); }
+
+    .app-panel { display: none; }
+    .app-panel.active { display: block; animation: panelEnter 0.28s var(--ease-out); }
+
+    @keyframes panelEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .monitor-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-well);
+      margin-bottom: 14px;
+    }
+
+    .monitor-tab { padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+    .monitor-tab.active { background: var(--bg-card); border: 1px solid var(--accent); color: var(--text-primary); }
+
+    .dash-hero-card {
+      background: radial-gradient(380px 180px at 74% 25%, rgba(255, 77, 66, 0.16), transparent 70%), var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .dash-top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .res-big { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; display: flex; align-items: baseline; gap: 10px; }
+    .res-hz { font-size: 13px; color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
+
+    .mini-monitor-preview {
+      width: 96px;
+      height: 56px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px;
+      background: #0a0a0d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-monitor-screen {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--accent);
+      border-radius: 3px;
+      background: repeating-linear-gradient(-45deg, rgba(255, 77, 66, 0.22), rgba(255, 77, 66, 0.22) 5px, rgba(255, 77, 66, 0.05) 5px, rgba(255, 77, 66, 0.05) 10px);
+      transition: width 0.28s var(--ease-out);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-well);
+      color: var(--success);
+    }
+
+    .quick-switch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .qs-card {
+      border: 1px solid var(--border);
+      background: var(--bg-well);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+      text-align: left;
+    }
+
+    .qs-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .qs-card.selected { border-color: var(--accent); background: rgba(255, 77, 66, 0.08); }
+    .qs-card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .live-tag { font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff; }
+    .qs-card-sub { font-size: 11.5px; color: var(--text-secondary); font-family: var(--font-mono); margin-top: 3px; }
+
+    .dash-meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .meta-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+    .meta-box span { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+    .meta-box strong { font-size: 13px; font-weight: 700; }
+
+    .res-box-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .res-subbox { background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+    .res-subbox label { display: block; font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+
+    .select-dark, .input-dark {
+      width: 100%;
+      background: #0d0d12;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .select-dark:focus, .input-dark:focus { border-color: var(--accent); }
+
+    .rollback-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .rollback-banner.active { display: flex; }
+
+    .preview-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .seg-control { display: inline-flex; padding: 3px; background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm); gap: 3px; }
+    .seg-btn { padding: 5px 10px; font-size: 12px; border-radius: 6px; color: var(--text-secondary); }
+    .seg-btn.active { background: var(--bg-card); border: 1px solid var(--accent); color: var(--text-primary); }
+
+    .preview-stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stage-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+    .stage-label { font-size: 11.5px; color: var(--text-secondary); font-family: var(--font-mono); margin-bottom: 8px; display: flex; justify-content: space-between; }
+
+    .stage-canvas {
+      aspect-ratio: 16 / 9;
+      background:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+        #0b0d12;
+      background-size: 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pillarbox-mask {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      transition: all 0.28s var(--ease-out);
+      background: #0b0d12;
+    }
+
+    .target-unit {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid #9aa4b6;
+      background: rgba(154, 164, 182, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.28s var(--ease-out);
+    }
+
+    .target-unit-inner { width: 22px; height: 18px; background: #e5e7eb; border-radius: 2px; display: flex; align-items: center; justify-content: center; }
+    .target-unit-inner::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #111; }
+    .true-circle-overlay { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 1.5px dashed #f59e0b; pointer-events: none; }
+
+    .xhair-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+    .xhair-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    .xhair-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .xhair-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+
+    .xhair-preview-box {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background: radial-gradient(circle, #252b36 0%, #171b22 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .xhair-svg { transition: transform 0.22s var(--ease-out); }
+    .xhair-grid.zoomed .xhair-svg { transform: scale(2.5); }
+
+    .xhair-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .xhair-name { font-size: 13px; font-weight: 600; }
+    .fav-star { font-size: 14px; color: var(--text-muted); transition: color 0.15s ease, transform 0.15s ease; }
+    .fav-star.active { color: var(--warning); transform: scale(1.15); }
+
+    .xhair-code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      background: var(--bg-well);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sens-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .sens-out-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    .net-grade-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; }
+    .net-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+
+    .grade-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      border: 2px solid var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .net-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .net-metric-box { background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; }
+    .net-metric-box span { display: block; font-size: 11px; color: var(--text-secondary); }
+    .net-metric-box strong { font-size: 15px; font-family: var(--font-mono); }
+
+    .net-bars { display: flex; align-items: flex-end; gap: 4px; height: 46px; padding: 8px 10px; background: var(--bg-well); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .net-bar { flex: 1; background: linear-gradient(to top, var(--accent), #ff8975); border-radius: 2px 2px 0 0; transition: height 0.35s var(--ease-out); }
+
+    .section { padding: 80px 0; }
+    .section-head { margin-bottom: 36px; }
+    .section-kicker { font-family: var(--font-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; display: block; }
+    .section-head h2 { font-size: clamp(1.8rem, 3.2vw, 2.5rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .section-head p { color: var(--text-secondary); max-width: 640px; font-size: 15px; }
+
+    .compare-wrap { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+    .compare-stage { position: relative; height: 310px; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); user-select: none; background: #0a0b10; cursor: ew-resize; }
+
+    .compare-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      background:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, #171a24 0%, #090a0f 100%);
+      background-size: 28px 28px, 28px 28px, cover;
+    }
+
+    .compare-layer.stretched {
+      clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+      background:
+        linear-gradient(rgba(255,77,66,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,77,66,0.06) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, #1c1317 0%, #090a0f 100%);
+      background-size: 38px 28px, 38px 28px, cover;
+    }
+
+    .compare-silhouette { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .compare-layer.stretched .compare-silhouette { transform: scaleX(1.333); }
+    .sil-head { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e2e8f0; background: rgba(255, 255, 255, 0.14); }
+    .compare-layer.stretched .sil-head { border-color: var(--accent); background: rgba(255, 77, 66, 0.22); box-shadow: 0 0 24px rgba(255, 77, 66, 0.3); }
+    .sil-body { width: 58px; height: 92px; border-radius: 12px 12px 4px 4px; border: 2px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.08); }
+    .compare-layer.stretched .sil-body { border-color: rgba(255, 77, 66, 0.75); background: rgba(255, 77, 66, 0.12); }
+
+    .compare-divider { position: absolute; top: 0; bottom: 0; left: var(--split, 50%); width: 2px; background: var(--accent); box-shadow: 0 0 16px var(--accent); pointer-events: none; }
+    .compare-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 13px; font-weight: 700; box-shadow: 0 0 24px rgba(255, 77, 66, 0.6); }
+    .compare-badge { position: absolute; top: 14px; padding: 5px 10px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; background: rgba(8, 8, 10, 0.85); border: 1px solid var(--border-strong); pointer-events: none; }
+    .compare-badge.left { left: 14px; color: var(--accent); border-color: rgba(255, 77, 66, 0.4); }
+    .compare-badge.right { right: 14px; color: var(--text-secondary); }
+
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+    .feature-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      overflow: hidden;
+      transition: transform 0.22s var(--ease-out), border-color 0.22s ease;
+    }
+
+    .feature-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(320px circle at var(--card-mx, 50%) var(--card-my, 50%), rgba(255, 77, 66, 0.12), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card:hover { transform: translateY(-4px); border-color: var(--border-strong); }
+    .feature-card.featured { grid-column: span 2; background: radial-gradient(460px 200px at 90% 10%, rgba(255, 77, 66, 0.1), transparent 70%), var(--bg-card); }
+    .feature-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); border: 1px solid rgba(255, 77, 66, 0.28); color: var(--accent); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .feature-card h3 { font-size: 16.5px; font-weight: 700; margin-bottom: 6px; }
+    .feature-card p { font-size: 13.5px; color: var(--text-secondary); }
+    .feature-tag { display: inline-block; margin-top: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); border: 1px solid var(--border); background: var(--bg-well); padding: 3px 8px; border-radius: 5px; }
+
+    .perf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .perf-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 26px; }
+    .bar-row { margin-top: 16px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .bar-track { height: 10px; background: var(--bg-well); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; width: 0%; transition: width 1s var(--ease-out); }
+    .bar-fill.hbe { background: linear-gradient(90deg, var(--success), #4ade80); }
+    .bar-fill.bloat { background: linear-gradient(90deg, #525660, #717682); }
+
+    .steps-list { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+    .step-row { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border-radius: var(--radius-sm); background: var(--bg-well); border: 1px solid var(--border); }
+    .step-num { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); border: 1px solid rgba(255, 77, 66, 0.35); color: var(--accent); font-family: var(--font-mono); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .download-grid { display: grid; grid-template-columns: 1.25fr 0.9fr; gap: 16px; }
+    .download-card { background: radial-gradient(480px 230px at 12% 0%, rgba(255, 77, 66, 0.14), transparent 70%), var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 30px; }
+    .version-pill { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(255, 77, 66, 0.35); }
+    .download-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 18px; }
+    .req-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 26px; }
+    .req-list { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-top: 14px; font-size: 13.5px; color: var(--text-secondary); }
+    .req-list li { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .req-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .req-list strong { color: var(--text-primary); font-weight: 600; text-align: right; }
+
+    .changelog-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+    .filter-chip { padding: 6px 13px; border-radius: 999px; font-size: 12.5px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); transition: all 0.16s ease; }
+    .filter-chip.active, .filter-chip:hover { border-color: var(--accent); color: var(--text-primary); background: var(--accent-soft); }
+
+    .timeline { display: flex; flex-direction: column; gap: 12px; }
+    .release-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px 22px; transition: border-color 0.2s ease, transform 0.2s ease; }
+    .release-item:hover { border-color: var(--border-strong); transform: translateX(3px); }
+    .release-item.upcoming { border-style: dashed; border-color: rgba(255, 77, 66, 0.45); background: linear-gradient(135deg, rgba(255, 77, 66, 0.06), var(--bg-card)); }
+    .release-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .release-ver { display: flex; align-items: center; gap: 10px; }
+    .release-ver code { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+    .release-badge { font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--bg-well); border: 1px solid var(--border); color: var(--text-secondary); }
+    .release-badge.latest { background: var(--success-soft); border-color: rgba(34, 197, 94, 0.3); color: var(--success); }
+    .release-badge.next { background: var(--accent-soft); border-color: rgba(255, 77, 66, 0.35); color: var(--accent); }
+    .release-notes { padding-left: 18px; color: var(--text-secondary); font-size: 13.5px; display: flex; flex-direction: column; gap: 5px; }
+
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .faq-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; transition: border-color 0.2s ease; }
+    .faq-item.open { border-color: var(--border-strong); }
+    .faq-btn { width: 100%; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; font-size: 14.5px; font-weight: 700; }
+    .faq-chevron { font-family: var(--font-mono); color: var(--accent); transition: transform 0.22s var(--ease-out); }
+    .faq-item.open .faq-chevron { transform: rotate(45deg); }
+    .faq-body { max-height: 0; overflow: hidden; transition: max-height 0.28s var(--ease-out); }
+    .faq-body p { padding: 0 20px 18px; font-size: 13.5px; color: var(--text-secondary); }
+
+    footer { border-top: 1px solid var(--border); padding: 34px 0 44px; color: var(--text-secondary); font-size: 13px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    .cmd-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.74); backdrop-filter: blur(8px); z-index: 120; display: none; align-items: flex-start; justify-content: center; padding-top: 14vh; }
+    .cmd-backdrop.open { display: flex; }
+    .cmd-modal { width: 92%; max-width: 540px; background: #111116; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88); animation: panelEnter 0.18s var(--ease-out); }
+    .cmd-input-wrap { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .cmd-input { width: 100%; background: transparent; border: none; outline: none; color: var(--text-primary); font-size: 14px; font-family: inherit; }
+    .cmd-list { max-height: 300px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+    .cmd-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: var(--radius-sm); font-size: 13.5px; color: var(--text-secondary); text-align: left; }
+    .cmd-item:hover { background: var(--accent-soft); color: var(--text-primary); }
+
+    .toast { position: fixed; right: 22px; bottom: 22px; background: #14141a; border: 1px solid var(--border-strong); color: var(--text-primary); padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; z-index: 150; opacity: 0; transform: translateY(10px); pointer-events: none; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6); transition: opacity 0.2s ease, transform 0.2s var(--ease-out); }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out); }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .app-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .sidebar-btn { width: auto; }
+      .sidebar-footer, .sidebar-group-label, .alt-hint { display: none; }
+      .features-grid, .download-grid, .faq-grid, .perf-grid { grid-template-columns: 1fr; }
+      .feature-card.featured { grid-column: span 1; }
+      .dash-meta-grid, .xhair-grid, .net-metrics, .sens-out-grid { grid-template-columns: repeat(2, 1fr); }
+      .res-box-grid, .sens-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .quick-switch-grid, .preview-stage-grid { grid-template-columns: 1fr; }
+      .compare-stage { height: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-spotlight" aria-hidden="true"></div>
+
+  <!-- Reusable Hex Logo Symbol -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="hbe-hex-logo">
+        <path d="M100 22L170 62.5V137.5L142 121.5V78.5L100 54.5L58 78.5V121.5L30 137.5V62.5Z" fill="currentColor"/>
+        <path d="M100 68L128 84V116L100 132L72 116V84Z" fill="currentColor"/>
+        <path d="M56 152.5L82 137.5L100 148L118 137.5L144 152.5L100 178Z" fill="currentColor"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand" aria-label="HBE Home">
+        <div class="brand-logo-wrap">
+          <svg width="20" height="20" viewBox="0 0 200 200" style="color:#fff;"><use href="#hbe-hex-logo"/></svg>
+        </div>
+        <span class="brand-wordmark">HBE</span>
+        <span class="brand-tag" id="nav-version-tag">v1.6.2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#preview">App UI</a>
+        <a href="#compare">Stretch Compare</a>
+        <a href="#features">Tools</a>
+        <a href="#download">Download</a>
+        <a href="#changelog">Updates</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="kbd-trigger" id="open-cmd" type="button" title="Quick navigation (Ctrl+K)">
+          <span>Search</span>
+          <span class="kbd-pill">Ctrl K</span>
+        </button>
+        <a href="#download" class="btn btn-primary btn-sm">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-emblem reveal" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 200 200" style="color:#fff;"><use href="#hbe-hex-logo"/></svg>
+        </div>
+
+        <div class="hero-badge reveal">
+          <span class="status-dot"></span>
+          <span>Windows 10/11 · Built for VALORANT · &lt; 50 MB RAM</span>
+        </div>
+
+        <h1 class="reveal">
+          Instant <span class="gradient-accent">Stretched Res</span>.<br />Zero Compromise.
+        </h1>
+
+        <p class="hero-sub reveal">
+          HBE is the lightweight competitive utility engineered for VALORANT players. Switch stretched resolutions with one hotkey, preview aspect distortion, browse pro crosshairs, convert sensitivity, and grade your connection — using under 50 MB in the background.
+        </p>
+
+        <div class="hero-cta reveal">
+          <a href="#download" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download HBE <span id="hero-ver-label">v1.6.2</span>
+          </a>
+          <a href="#preview" class="btn btn-secondary">Test-Drive Interactive UI</a>
+        </div>
+
+        <div class="hero-stats reveal">
+          <div class="hero-stat"><strong>&lt; 50 MB</strong> background RAM</div>
+          <div class="hero-stat"><strong>1 Hotkey</strong> instant stretch toggle</div>
+          <div class="hero-stat"><strong>10s</strong> safety rollback</div>
+          <div class="hero-stat"><strong>0</strong> game file edits</div>
+        </div>
+
+        <!-- 3D Interactive App Window -->
+        <div class="showcase-perspective reveal" id="preview">
+          <div class="app-showcase" id="tilt-window">
+            <div class="window-titlebar">
+              <div class="window-title-left">
+                <svg width="15" height="15" viewBox="0 0 200 200" style="color:#fff;"><use href="#hbe-hex-logo"/></svg>
+                <span>HBE</span>
+              </div>
+              <div class="window-controls">
+                <span>—</span>
+                <span>□</span>
+                <span>×</span>
+              </div>
+            </div>
+
+            <div class="app-shell">
+              <aside class="app-sidebar">
+                <div>
+                  <div class="sidebar-head">
+                    <div class="sidebar-brand">
+                      <svg width="20" height="20" viewBox="0 0 200 200" style="color:#fff;"><use href="#hbe-hex-logo"/></svg>
+                      <span>HBE</span>
+                    </div>
+                    <span class="brand-tag" id="mock-ver-tag">v1.6.2</span>
+                  </div>
+
+                  <div class="sidebar-group-label">Main</div>
+                  <div class="sidebar-nav">
+                    <button class="sidebar-btn active" data-tab="dashboard" type="button"><span>Dashboard</span><span class="alt-hint">Alt+1</span></button>
+                    <button class="sidebar-btn" data-tab="resolutions" type="button"><span>Resolutions</span><span class="alt-hint">Alt+2</span></button>
+                  </div>
+
+                  <div class="sidebar-group-label">Tools</div>
+                  <div class="sidebar-nav">
+                    <button class="sidebar-btn" data-tab="stretch" type="button"><span>Stretch preview</span><span class="alt-hint">Alt+5</span></button>
+                    <button class="sidebar-btn" data-tab="sensitivity" type="button"><span>Sensitivity</span><span class="alt-hint">Alt+6</span></button>
+                    <button class="sidebar-btn" data-tab="crosshairs" type="button"><span>Crosshairs</span><span class="alt-hint">Alt+7</span></button>
+                    <button class="sidebar-btn" data-tab="network" type="button"><span>Network</span><span class="alt-hint">Alt+9</span></button>
+                  </div>
+                </div>
+
+                <div class="sidebar-footer">
+                  <div class="status-line"><span class="dot-gray"></span> VALORANT · Ready</div>
+                  <div class="status-line"><span class="dot-green"></span> HBE · Ready (&lt;50 MB)</div>
+                </div>
+              </aside>
+
+              <div class="app-main">
+                <!-- TAB 1: DASHBOARD -->
+                <div class="app-panel active" id="panel-dashboard">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Dashboard</h3>
+                      <p>Display status and quick switching (click a card to switch live)</p>
+                    </div>
+                    <span class="kbd-pill">Global Hotkey: F6</span>
+                  </div>
+
+                  <div class="monitor-tabs">
+                    <span class="monitor-tab active">1 · YMC-70804</span>
+                    <span class="monitor-tab">2 · Secondary Monitor</span>
+                  </div>
+
+                  <div class="dash-hero-card">
+                    <div class="dash-top-row">
+                      <div>
+                        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:2px;">YMC-70804 · Primary</div>
+                        <div class="res-big">
+                          <span id="dash-res-text">1920×1080</span>
+                          <span class="res-hz">200 Hz</span>
+                        </div>
+                      </div>
+
+                      <div style="display:flex;align-items:center;gap:14px;">
+                        <div class="mini-monitor-preview">
+                          <div class="mini-monitor-screen" id="dash-monitor-box"></div>
+                        </div>
+                        <span class="pill-badge" id="dash-mode-badge">● DESKTOP</span>
+                      </div>
+                    </div>
+
+                    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Quick switch</div>
+                    <div class="quick-switch-grid">
+                      <button class="qs-card selected" id="qs-native" type="button">
+                        <div class="qs-card-title">Original desktop <span class="live-tag" id="tag-native">LIVE</span></div>
+                        <div class="qs-card-sub">1920×1080 · 200 Hz</div>
+                      </button>
+                      <button class="qs-card" id="qs-val" type="button">
+                        <div class="qs-card-title">VALORANT <span class="live-tag" id="tag-val" style="display:none;">LIVE</span></div>
+                        <div class="qs-card-sub">1440×1080 · 200 Hz · F6</div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="dash-meta-grid">
+                    <div class="meta-box"><span>Graphics card</span><strong>NVIDIA GTX 1660 SUPER</strong></div>
+                    <div class="meta-box"><span>Connection</span><strong>DisplayPort</strong></div>
+                    <div class="meta-box"><span>Windows scaling</span><strong>100 %</strong></div>
+                    <div class="meta-box"><span>Active profile</span><strong id="dash-active-profile">Desktop</strong></div>
+                  </div>
+                </div>
+
+                <!-- TAB 2: RESOLUTIONS & HOTKEY -->
+                <div class="app-panel" id="panel-resolutions">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Resolutions &amp; Stretch Hotkey</h3>
+                      <p>Pick your target resolution and test the 10-second safety confirmation</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="sim-test-btn" type="button">Test 10s Rollback</button>
+                  </div>
+
+                  <div class="res-box-grid">
+                    <div class="res-subbox">
+                      <label>Current resolution</label>
+                      <strong style="font-size:16px;font-family:var(--font-mono);" id="res-current-readout">1920×1080 · 200 Hz</strong>
+                    </div>
+                    <div class="res-subbox">
+                      <label for="res-target-select">Switch to</label>
+                      <select id="res-target-select" class="select-dark">
+                        <option value="1440×1080 (4:3)">1440×1080 (4:3)</option>
+                        <option value="1280×960 (4:3)">1280×960 (4:3)</option>
+                        <option value="1280×1024 (5:4)">1280×1024 (5:4)</option>
+                        <option value="1680×1050 (16:10)">1680×1050 (16:10)</option>
+                        <option value="Custom 1568×1080">Custom: 1568×1080</option>
+                      </select>
+                    </div>
+                    <div class="res-subbox">
+                      <label for="hotkey-select">Global Hotkey</label>
+                      <select id="hotkey-select" class="select-dark">
+                        <option>F6</option>
+                        <option>F7</option>
+                        <option>F8</option>
+                        <option>Ctrl + Shift + R</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="dash-meta-grid">
+                    <div class="meta-box"><span>Monitor 1</span><strong style="color:var(--success);">● Enabled</strong></div>
+                    <div class="meta-box"><span>Monitor 2</span><strong style="color:var(--text-secondary);">○ Disabled (Fill)</strong></div>
+                    <div class="meta-box"><span>Refresh Rate</span><strong>Auto Highest (200 Hz)</strong></div>
+                    <div class="meta-box"><span>Crash Recovery</span><strong style="color:var(--success);">Armed</strong></div>
+                  </div>
+
+                  <div class="rollback-banner" id="rollback-banner">
+                    <span>Testing <strong id="rollback-target-name">1440×1080</strong> — reverting automatically in <strong id="rollback-sec" style="font-family:var(--font-mono);">10</strong>s</span>
+                    <div style="display:flex;gap:8px;">
+                      <button class="btn btn-primary btn-sm" id="btn-keep-res" type="button">Keep it</button>
+                      <button class="btn btn-secondary btn-sm" id="btn-revert-res" type="button">Restore now</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 3: STRETCH PREVIEW -->
+                <div class="app-panel" id="panel-stretch">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Stretch preview</h3>
+                      <p>Compare native and stretched aspect ratios + scaling behavior</p>
+                    </div>
+                    <span class="pill-badge" id="stretch-dist-badge" style="color:var(--text-primary);">DISTORTION: +33%</span>
+                  </div>
+
+                  <div class="preview-controls">
+                    <select id="stretch-select" class="select-dark" style="width:auto;">
+                      <option value="1.333|1440×1080 (4:3)|+33%">1440×1080 (4:3)</option>
+                      <option value="1.333|1280×960 (4:3)|+33%" selected>1280×960 (4:3)</option>
+                      <option value="1.422|1280×1024 (5:4)|+42%">1280×1024 (5:4)</option>
+                      <option value="1.111|1680×1050 (16:10)|+11%">1680×1050 (16:10)</option>
+                    </select>
+
+                    <div class="seg-control">
+                      <button class="seg-btn active" data-scale-mode="full" type="button">Full-screen stretch</button>
+                      <button class="seg-btn" data-scale-mode="aspect" type="button">Keep aspect</button>
+                      <button class="seg-btn" data-scale-mode="center" type="button">Centered</button>
+                    </div>
+                  </div>
+
+                  <div class="preview-stage-grid">
+                    <div class="stage-card">
+                      <div class="stage-label"><span>Native · 1920×1080 (16:9)</span><span>1.00×</span></div>
+                      <div class="stage-canvas">
+                        <div class="target-unit"><div class="target-unit-inner"></div></div>
+                        <div class="target-unit"><div class="target-unit-inner"></div></div>
+                      </div>
+                    </div>
+                    <div class="stage-card">
+                      <div class="stage-label"><span id="stretch-result-label">Result · 1280×960 (4:3)</span><span id="stretch-factor-label">1.33×</span></div>
+                      <div class="stage-canvas" style="background:#030305;">
+                        <div class="pillarbox-mask" id="pillarbox-mask">
+                          <div class="target-unit" id="st-target-1" style="transform:scaleX(1.333)"><div class="target-unit-inner"></div><div class="true-circle-overlay" style="transform:scaleX(0.75)"></div></div>
+                          <div class="target-unit" id="st-target-2" style="transform:scaleX(1.333)"><div class="target-unit-inner"></div><div class="true-circle-overlay" style="transform:scaleX(0.75)"></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 4: SENSITIVITY -->
+                <div class="app-panel" id="panel-sensitivity">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Sensitivity Calculator</h3>
+                      <p>Live VALORANT eDPI, cm/360° &amp; DPI conversion</p>
+                    </div>
+                    <span class="pill-badge">VALORANT (0.07 °/count)</span>
+                  </div>
+
+                  <div class="sens-grid">
+                    <div class="res-subbox">
+                      <label for="sens-val">In-game Sensitivity</label>
+                      <input id="sens-val" type="number" step="0.01" value="0.35" class="input-dark" />
+                    </div>
+                    <div class="res-subbox">
+                      <label for="sens-dpi">Current DPI</label>
+                      <input id="sens-dpi" type="number" step="50" value="800" class="input-dark" />
+                    </div>
+                    <div class="res-subbox">
+                      <label for="sens-new-dpi">Target DPI</label>
+                      <input id="sens-new-dpi" type="number" step="50" value="1600" class="input-dark" />
+                    </div>
+                  </div>
+
+                  <div class="sens-out-grid">
+                    <div class="net-metric-box"><span>eDPI</span><strong id="out-edpi">280</strong></div>
+                    <div class="net-metric-box"><span>cm per 360°</span><strong id="out-cm">46.65 cm</strong></div>
+                    <div class="net-metric-box"><span>inches per 360°</span><strong id="out-in">18.37 in</strong></div>
+                    <div class="net-metric-box"><span>Converted Sens</span><strong id="out-conv" style="color:var(--accent);">0.175</strong></div>
+                  </div>
+                </div>
+
+                <!-- TAB 5: CROSSHAIRS -->
+                <div class="app-panel" id="panel-crosshairs">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Crosshairs</h3>
+                      <p>Square 1080p-scale previews, favorites, and 1-click code copy</p>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                      <input id="xhair-search" type="text" placeholder="Filter..." class="input-dark" style="width:130px;padding:6px 10px;" />
+                      <button class="btn btn-secondary btn-sm" id="toggle-xhair-zoom" type="button">Zoom ×3</button>
+                    </div>
+                  </div>
+
+                  <div class="xhair-grid" id="xhair-grid">
+                    <div class="xhair-card" data-name="small dot">
+                      <div class="xhair-preview-box">
+                        <svg class="xhair-svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="#000" stroke-width="1"/></svg>
+                      </div>
+                      <div class="xhair-head"><span class="xhair-name">Small Dot</span><button class="fav-star" type="button" aria-label="Favorite">☆</button></div>
+                      <div class="xhair-code">0;P;d;1;f;0;0t;4;0l;1;0o;0;0a;1;0f;0;1b;0</div>
+                      <button class="btn btn-primary btn-sm copy-xhair" data-code="0;P;d;1;f;0;0t;4;0l;1;0o;0;0a;1;0f;0;1b;0" type="button">Copy code</button>
+                    </div>
+
+                    <div class="xhair-card" data-name="tenz">
+                      <div class="xhair-preview-box">
+                        <svg class="xhair-svg" width="24" height="24" viewBox="0 0 24 24">
+                          <rect x="11" y="4" width="2" height="5" fill="#00ffff"/>
+                          <rect x="11" y="15" width="2" height="5" fill="#00ffff"/>
+                          <rect x="4" y="11" width="5" height="2" fill="#00ffff"/>
+                          <rect x="15" y="11" width="5" height="2" fill="#00ffff"/>
+                        </svg>
+                      </div>
+                      <div class="xhair-head"><span class="xhair-name">TenZ</span><button class="fav-star active" type="button" aria-label="Favorite">★</button></div>
+                      <div class="xhair-code">0;s;1;P;c;5;h;0;m;1;0l;4;0o;2;0a;1;0f;0;1b;0</div>
+                      <button class="btn btn-primary btn-sm copy-xhair" data-code="0;s;1;P;c;5;h;0;m;1;0l;4;0o;2;0a;1;0f;0;1b;0;S;c;4;o;1" type="button">Copy code</button>
+                    </div>
+
+                    <div class="xhair-card" data-name="yay">
+                      <div class="xhair-preview-box">
+                        <svg class="xhair-svg" width="24" height="24" viewBox="0 0 24 24">
+                          <rect x="11.2" y="6" width="1.6" height="5" fill="#fff"/>
+                          <rect x="11.2" y="13" width="1.6" height="5" fill="#fff"/>
+                          <rect x="6" y="11.2" width="5" height="1.6" fill="#fff"/>
+                          <rect x="13" y="11.2" width="5" height="1.6" fill="#fff"/>
+                        </svg>
+                      </div>
+                      <div class="xhair-head"><span class="xhair-name">yay</span><button class="fav-star" type="button" aria-label="Favorite">☆</button></div>
+                      <div class="xhair-code">0;P;h;0;f;0;0l;4;0o;0;0a;1;0f;0;1b;0</div>
+                      <button class="btn btn-primary btn-sm copy-xhair" data-code="0;P;h;0;f;0;0l;4;0o;0;0a;1;0f;0;1b;0" type="button">Copy code</button>
+                    </div>
+
+                    <div class="xhair-card" data-name="demon1">
+                      <div class="xhair-preview-box">
+                        <svg class="xhair-svg" width="24" height="24" viewBox="0 0 24 24">
+                          <rect x="11.2" y="6.8" width="1.6" height="3.6" fill="#22d3ee"/>
+                          <rect x="11.2" y="13.6" width="1.6" height="3.6" fill="#22d3ee"/>
+                          <rect x="6.8" y="11.2" width="3.6" height="1.6" fill="#22d3ee"/>
+                          <rect x="13.6" y="11.2" width="3.6" height="1.6" fill="#22d3ee"/>
+                        </svg>
+                      </div>
+                      <div class="xhair-head"><span class="xhair-name">Demon1</span><button class="fav-star" type="button" aria-label="Favorite">☆</button></div>
+                      <div class="xhair-code">0;s;1;P;c;5;h;0;f;0;0l;3;0o;1;0a;1;0f;0;1b;0</div>
+                      <button class="btn btn-primary btn-sm copy-xhair" data-code="0;s;1;P;c;5;h;0;f;0;0l;3;0o;1;0a;1;0f;0;1b;0;S;c;1;o;1" type="button">Copy code</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 6: NETWORK -->
+                <div class="app-panel" id="panel-network">
+                  <div class="app-main-header">
+                    <div>
+                      <h3>Connection test</h3>
+                      <p>Download, upload, TCP ping, jitter and bufferbloat graded for gaming</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="run-net-demo" type="button">Run Demo Test</button>
+                  </div>
+
+                  <div class="net-grade-card">
+                    <div class="net-top">
+                      <div style="display:flex;align-items:center;gap:14px;">
+                        <div class="grade-badge" id="net-grade">A</div>
+                        <div>
+                          <div style="font-weight:700;font-size:15px;" id="net-title">Optimal for VALORANT</div>
+                          <div style="font-size:12.5px;color:var(--text-secondary);">Low ping, steady jitter, and minimal bufferbloat under load.</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="net-metrics">
+                      <div class="net-metric-box"><span>Download</span><strong id="net-dl">930.7 Mbps</strong></div>
+                      <div class="net-metric-box"><span>Upload</span><strong id="net-ul">906.9 Mbps</strong></div>
+                      <div class="net-metric-box"><span>Ping / Lowest</span><strong id="net-ping">9.8 / 8.4 ms</strong></div>
+                      <div class="net-metric-box"><span>Jitter</span><strong id="net-jit">1.1 ms</strong></div>
+                    </div>
+
+                    <div class="net-bars" id="net-bars">
+                      <div class="net-bar" style="height:38%"></div>
+                      <div class="net-bar" style="height:44%"></div>
+                      <div class="net-bar" style="height:36%"></div>
+                      <div class="net-bar" style="height:40%"></div>
+                      <div class="net-bar" style="height:35%"></div>
+                      <div class="net-bar" style="height:42%"></div>
+                      <div class="net-bar" style="height:34%"></div>
+                      <div class="net-bar" style="height:39%"></div>
+                      <div class="net-bar" style="height:37%"></div>
+                      <div class="net-bar" style="height:41%"></div>
+                      <div class="net-bar" style="height:33%"></div>
+                      <div class="net-bar" style="height:38%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Draggable Before/After 16:9 vs 4:3 Stretch Comparison -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Visual Impact</span>
+          <h2>Drag to compare 4:3 Stretched vs 16:9 Native</h2>
+          <p>See how horizontal aspect scaling widens target silhouettes in real time before switching in-game.</p>
+        </div>
+
+        <div class="compare-wrap reveal">
+          <div class="compare-stage" id="compare-stage" style="--split: 52%;">
+            <div class="compare-layer native">
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+            </div>
+
+            <div class="compare-layer stretched">
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+              <div class="compare-silhouette"><div class="sil-head"></div><div class="sil-body"></div></div>
+            </div>
+
+            <div class="compare-badge left">4:3 STRETCHED (+33% WIDTH)</div>
+            <div class="compare-badge right">16:9 NATIVE</div>
+
+            <div class="compare-divider">
+              <div class="compare-handle">&lt;&gt;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Bento Grid -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Complete Toolkit</span>
+          <h2>Everything VALORANT players actually use</h2>
+          <p>No bloat, no ads, no invasive overlays. Just fast, reliable tools built into one clean dark interface.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card featured reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <h3>One-Key Stretched Resolution + Safety Rollback</h3>
+            <p>Choose any supported display mode (1440×1080, 1280×960, 1280×1024, or custom W×H) and bind it to a single global hotkey like <strong>F6</strong>. Automatically selects your highest refresh rate and reverts cleanly after 10 seconds if unconfirmed.</p>
+            <span class="feature-tag">Auto-restore on VALORANT exit</span>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <h3>Under 50 MB Background RAM</h3>
+            <p>Compiled with a native single-process launcher so Task Manager stays clean under <strong>HBE</strong> with less than 50 MB footprint while you play.</p>
+            <span class="feature-tag">Zero FPS impact</span>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="21" y2="12"/></svg>
+            </div>
+            <h3>Pro Crosshair Library</h3>
+            <p>33+ curated crosshair codes with 1:1 square 1080p-scale previews, 3× zoom inspection, favorites, import/export, and 1-click clipboard copy.</p>
+            <span class="feature-tag">Instant copy</span>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>Network &amp; Bufferbloat Grader</h3>
+            <p>Measure download, upload, TCP ping, lowest ping, jitter, and latency under load with an instant A+ to F readiness score before queueing ranked.</p>
+            <span class="feature-tag">A+ to F grading</span>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M3 9h18"/></svg>
+            </div>
+            <h3>Monitor Device Toggle</h3>
+            <p>Enable or disable Windows Monitor devices right inside HBE for true stretched full-screen fill without digging through Device Manager.</p>
+            <span class="feature-tag">Multi-monitor aware</span>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9l2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9l2.83-2.83"/></svg>
+            </div>
+            <h3>Coming Soon: Vibrance &amp; Color Presets</h3>
+            <p>Control Digital Vibrance, brightness, contrast, gamma, and hue with profiles that activate automatically when VALORANT launches.</p>
+            <span class="feature-tag">In development</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Efficiency & Onboarding -->
+    <section class="section">
+      <div class="container">
+        <div class="perf-grid">
+          <div class="perf-card reveal" id="perf-card">
+            <span class="section-kicker">Performance</span>
+            <h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">Engineered to stay invisible</h3>
+            <p style="font-size:13.5px;color:var(--text-secondary);">HBE avoids bloated Electron bundles so your RAM and CPU stay dedicated to VALORANT.</p>
+
+            <div class="bar-row">
+              <div class="bar-meta"><span><strong>HBE Background Usage</strong></span><span style="font-family:var(--font-mono);color:var(--success);">&lt; 50 MB RAM</span></div>
+              <div class="bar-track"><div class="bar-fill hbe" data-width="11%"></div></div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta"><span>Typical Electron Gaming Suites</span><span style="font-family:var(--font-mono);color:var(--text-secondary);">350 – 600 MB RAM</span></div>
+              <div class="bar-track"><div class="bar-fill bloat" data-width="88%"></div></div>
+            </div>
+          </div>
+
+          <div class="perf-card reveal">
+            <span class="section-kicker">Quick Setup</span>
+            <h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">Ready in 30 seconds</h3>
+            <div class="steps-list">
+              <div class="step-row">
+                <div class="step-num">01</div>
+                <div><strong style="font-size:13.5px;">Install HBE once</strong><p style="font-size:12.5px;color:var(--text-secondary);">No Python needed. Built-in HTTPS updater handles all future releases.</p></div>
+              </div>
+              <div class="step-row">
+                <div class="step-num">02</div>
+                <div><strong style="font-size:13.5px;">Pick resolution &amp; hotkey</strong><p style="font-size:12.5px;color:var(--text-secondary);">Select 1440×1080 or 1280×960 and bind F6 (or any key you prefer).</p></div>
+              </div>
+              <div class="step-row">
+                <div class="step-num">03</div>
+                <div><strong style="font-size:13.5px;">Launch VALORANT &amp; toggle</strong><p style="font-size:12.5px;color:var(--text-secondary);">Press your hotkey to stretch. Close the game and HBE restores desktop automatically.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download Section -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Download</span>
+          <h2>Get HBE for Windows</h2>
+          <p>Synced directly with GitHub Releases. Install once and let the built-in SHA-256 verified auto-updater deliver every new update.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card reveal">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+              <span class="version-pill" id="dl-version-pill">Latest: v1.6.2</span>
+              <span class="brand-tag" id="dl-date-tag">Windows 10 / 11 (x64)</span>
+              <span class="brand-tag">&lt; 50 MB RAM</span>
+            </div>
+
+            <h3 style="font-size:23px;font-weight:800;margin-bottom:8px;">HBE Desktop Utility</h3>
+            <p style="color:var(--text-secondary);font-size:14px;">
+              Recommended: download the Windows Setup for silent in-app updates and system tray integration, or grab the Portable archive.
+            </p>
+
+            <div class="download-actions">
+              <a id="btn-download-setup" href="https://github.com/sheluvmoza/hbe-releases/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download Setup (.exe)
+              </a>
+              <a id="btn-download-portable" href="https://github.com/sheluvmoza/hbe-releases/releases" target="_blank" rel="noopener" class="btn btn-secondary">
+                Portable (.zip)
+              </a>
+            </div>
+
+            <p style="font-size:12px;color:var(--text-muted);">
+              Note: Because the installer is unsigned, Windows SmartScreen may show a prompt on first launch ("More info → Run anyway").
+            </p>
+          </div>
+
+          <div class="req-card reveal">
+            <h3 style="font-size:16px;font-weight:700;">Specifications</h3>
+            <ul class="req-list">
+              <li><span>Operating System</span><strong>Windows 10 / 11 (64-bit)</strong></li>
+              <li><span>Background Memory</span><strong>Under 50 MB</strong></li>
+              <li><span>Runtime</span><strong>Microsoft Edge WebView2</strong></li>
+              <li><span>Auto-Updates</span><strong>Built-in HTTPS + SHA-256</strong></li>
+              <li><span>Game Access</span><strong>Process detection only</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Update Log</span>
+          <h2>Changelog &amp; Roadmap</h2>
+          <p>Automatically pulls published release notes from GitHub alongside historical milestones.</p>
+        </div>
+
+        <div class="changelog-controls reveal">
+          <button class="filter-chip active" data-filter="all" type="button">All updates</button>
+          <button class="filter-chip" data-filter="upcoming" type="button">Coming next</button>
+          <button class="filter-chip" data-filter="github" type="button">GitHub Releases</button>
+          <button class="filter-chip" data-filter="early" type="button">Early builds</button>
+          <span class="brand-tag" id="gh-sync-status" style="margin-left:auto;">Syncing GitHub…</span>
+        </div>
+
+        <div class="timeline" id="changelog-timeline">
+          <article class="release-item upcoming reveal" data-series="upcoming">
+            <div class="release-head">
+              <div class="release-ver">
+                <code>Next Release</code>
+                <span class="release-badge next">In Development</span>
+              </div>
+            </div>
+            <ul class="release-notes">
+              <li><strong>New Hex Logo &amp; Console Fix:</strong> Updated executable icon, Task Manager branding, and eliminated startup console window.</li>
+              <li><strong>Color &amp; Digital Vibrance Presets:</strong> Adjust brightness, contrast, gamma, digital vibrance, and hue with auto-apply when VALORANT launches.</li>
+            </ul>
+          </article>
+
+          <!-- Live GitHub Releases container -->
+          <div id="github-releases-container" style="display:flex;flex-direction:column;gap:12px;">
+            <article class="release-item reveal" data-series="github">
+              <div class="release-head">
+                <div class="release-ver">
+                  <code>v1.6.2</code>
+                  <span class="release-badge latest">Latest</span>
+                </div>
+                <span class="release-badge">Native Launcher &amp; Bug Fixes</span>
+              </div>
+              <ul class="release-notes">
+                <li>Single-process native launcher — Task Manager displays one clean <strong>HBE</strong> entry using under 50 MB RAM.</li>
+                <li>Silent background auto-updater without flashing CMD windows between updates.</li>
+                <li>Hardened HTTPS redirect security, failed download cleanup, and reliable monitor device helper sync.</li>
+              </ul>
+            </article>
+          </div>
+
+          <article class="release-item reveal" data-series="early">
+            <div class="release-head">
+              <div class="release-ver"><code>v0.1 – v1.6.1</code><span class="release-badge">Historical Milestones</span></div>
+            </div>
+            <ul class="release-notes">
+              <li>Evolved from FlexRes v0.1 to <strong>HBE</strong>: single global Stretch Hotkey (F6), custom modes, <code>Ctrl+K</code> palette, 33-crosshair library with Zoom ×3, Monitor device toggle, TCP Cloudflare connection grading, and built-in SHA-256 auto-updater.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section class="section" id="safety">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">Transparency</span>
+          <h2>Safety &amp; FAQ</h2>
+          <p>Everything you should know before installing HBE.</p>
+        </div>
+
+        <div class="faq-grid">
+          <div class="faq-item reveal">
+            <button class="faq-btn" type="button"><span>Does HBE touch VALORANT files or Vanguard?</span><span class="faq-chevron">+</span></button>
+            <div class="faq-body"><p>No. HBE never injects into the game, never reads or modifies memory, never edits game config files, and never interacts with Vanguard. It only checks standard Windows process names.</p></div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-btn" type="button"><span>How much RAM does HBE use in background?</span><span class="faq-chevron">+</span></button>
+            <div class="faq-body"><p>HBE uses under 50 MB of RAM while running in the background and system tray, so your in-game FPS and frame pacing remain untouched.</p></div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-btn" type="button"><span>What if an unsupported resolution causes a black screen?</span><span class="faq-chevron">+</span></button>
+            <div class="faq-body"><p>Every unconfirmed resolution test reverts automatically after 10 seconds, and crash recovery restores your native desktop resolution on restart.</p></div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-btn" type="button"><span>How do updates work?</span><span class="faq-chevron">+</span></button>
+            <div class="faq-body"><p>HBE checks for updates at launch and every 6 hours, verifies the download with SHA-256 over HTTPS, silently installs the update, and reopens with all profiles preserved.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <svg width="20" height="20" viewBox="0 0 200 200" style="color:#fff;"><use href="#hbe-hex-logo"/></svg>
+        <strong>HBE</strong>
+        <span>© 2026 HBE. Not affiliated with or endorsed by Riot Games.</span>
+      </div>
+      <div style="display:flex;gap:18px;">
+        <a href="https://github.com/sheluvmoza/hbe-releases/releases" target="_blank" rel="noopener">GitHub Releases</a>
+        <a href="#download">Download</a>
+        <a href="#changelog">Changelog</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Ctrl+K Command Palette -->
+  <div class="cmd-backdrop" id="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="cmd-modal">
+      <div class="cmd-input-wrap">
+        <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:12px;">&gt;</span>
+        <input type="text" class="cmd-input" id="cmd-input" placeholder="Jump to section or switch app preview..." autocomplete="off" />
+        <span class="kbd-pill">ESC</span>
+      </div>
+      <div class="cmd-list">
+        <button class="cmd-item" data-action="scroll:#download" type="button"><span>Download HBE Latest</span><span class="kbd-pill">Section</span></button>
+        <button class="cmd-item" data-action="tab:dashboard" type="button"><span>App UI: Dashboard</span><span class="kbd-pill">Alt+1</span></button>
+        <button class="cmd-item" data-action="tab:resolutions" type="button"><span>App UI: Resolutions &amp; Hotkey</span><span class="kbd-pill">Alt+2</span></button>
+        <button class="cmd-item" data-action="tab:stretch" type="button"><span>App UI: Stretch Preview</span><span class="kbd-pill">Alt+5</span></button>
+        <button class="cmd-item" data-action="tab:sensitivity" type="button"><span>App UI: Sensitivity Calculator</span><span class="kbd-pill">Alt+6</span></button>
+        <button class="cmd-item" data-action="tab:crosshairs" type="button"><span>App UI: Crosshairs</span><span class="kbd-pill">Alt+7</span></button>
+        <button class="cmd-item" data-action="tab:network" type="button"><span>App UI: Connection Test</span><span class="kbd-pill">Alt+9</span></button>
+        <button class="cmd-item" data-action="scroll:#compare" type="button"><span>16:9 vs 4:3 Stretch Slider</span><span class="kbd-pill">Interactive</span></button>
+        <button class="cmd-item" data-action="scroll:#changelog" type="button"><span>View Update Log</span><span class="kbd-pill">Section</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      if (!reducedMotion) {
+        window.addEventListener('pointermove', (e) => {
+          document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+          document.documentElement.style.setProperty('--my', e.clientY + 'px');
+        }, { passive: true });
+
+        document.querySelectorAll('.feature-card').forEach(card => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--card-mx', (e.clientX - r.left) + 'px');
+            card.style.setProperty('--card-my', (e.clientY - r.top) + 'px');
+          }, { passive: true });
+        });
+
+        const tiltWin = document.getElementById('tilt-window');
+        tiltWin.addEventListener('pointermove', (e) => {
+          if (window.innerWidth < 980) return;
+          const r = tiltWin.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          tiltWin.style.transform = `rotateX(${(-y * 2.4).toFixed(2)}deg) rotateY(${(x * 2.8).toFixed(2)}deg)`;
+        });
+        tiltWin.addEventListener('pointerleave', () => {
+          tiltWin.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      }
+
+      const progressBar = document.getElementById('scroll-progress');
+      window.addEventListener('scroll', () => {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        progressBar.style.width = docH > 0 ? ((window.scrollY / docH) * 100) + '%' : '0%';
+      }, { passive: true });
+
+      const tabBtns = document.querySelectorAll('.sidebar-btn[data-tab]');
+      const panels = document.querySelectorAll('.app-panel');
+      function switchAppTab(tabName) {
+        tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+      }
+      tabBtns.forEach(btn => btn.addEventListener('click', () => switchAppTab(btn.dataset.tab)));
+
+      const qsNative = document.getElementById('qs-native');
+      const qsVal = document.getElementById('qs-val');
+      const dashResText = document.getElementById('dash-res-text');
+      const dashMonitorBox = document.getElementById('dash-monitor-box');
+      const dashModeBadge = document.getElementById('dash-mode-badge');
+      const dashActiveProfile = document.getElementById('dash-active-profile');
+      const tagNative = document.getElementById('tag-native');
+      const tagVal = document.getElementById('tag-val');
+
+      qsNative.addEventListener('click', () => {
+        qsNative.classList.add('selected'); qsVal.classList.remove('selected');
+        tagNative.style.display = 'inline-block'; tagVal.style.display = 'none';
+        dashResText.textContent = '1920×1080'; dashMonitorBox.style.width = '100%';
+        dashModeBadge.textContent = '● DESKTOP'; dashModeBadge.style.color = 'var(--success)';
+        dashActiveProfile.textContent = 'Desktop';
+      });
+
+      qsVal.addEventListener('click', () => {
+        qsVal.classList.add('selected'); qsNative.classList.remove('selected');
+        tagVal.style.display = 'inline-block'; tagNative.style.display = 'none';
+        dashResText.textContent = '1440×1080'; dashMonitorBox.style.width = '76%';
+        dashModeBadge.textContent = '● STRETCHED'; dashModeBadge.style.color = 'var(--accent)';
+        dashActiveProfile.textContent = 'VALORANT (4:3)';
+      });
+
+      const simTestBtn = document.getElementById('sim-test-btn');
+      const rollbackBanner = document.getElementById('rollback-banner');
+      const rollbackSec = document.getElementById('rollback-sec');
+      const rollbackTargetName = document.getElementById('rollback-target-name');
+      const resTargetSelect = document.getElementById('res-target-select');
+      const resReadout = document.getElementById('res-current-readout');
+      let rbTimer = null;
+
+      function stopRollback(kept) {
+        clearInterval(rbTimer);
+        rollbackBanner.classList.remove('active');
+        if (!kept) {
+          resReadout.textContent = '1920×1080 · 200 Hz';
+          showToast('Reverted safely to 1920×1080');
+        } else {
+          showToast('Resolution kept: ' + resTargetSelect.value);
+        }
+      }
+
+      simTestBtn.addEventListener('click', () => {
+        clearInterval(rbTimer);
+        let left = 10;
+        rollbackTargetName.textContent = resTargetSelect.value;
+        resReadout.textContent = resTargetSelect.value + ' · 200 Hz';
+        rollbackSec.textContent = left;
+        rollbackBanner.classList.add('active');
+        rbTimer = setInterval(() => {
+          left -= 1;
+          rollbackSec.textContent = left;
+          if (left <= 0) stopRollback(false);
+        }, 1000);
+      });
+
+      document.getElementById('btn-keep-res').addEventListener('click', () => stopRollback(true));
+      document.getElementById('btn-revert-res').addEventListener('click', () => stopRollback(false));
+
+      const stretchSelect = document.getElementById('stretch-select');
+      const st1 = document.getElementById('st-target-1');
+      const st2 = document.getElementById('st-target-2');
+      const stretchLabel = document.getElementById('stretch-result-label');
+      const stretchFactor = document.getElementById('stretch-factor-label');
+      const stretchDistBadge = document.getElementById('stretch-dist-badge');
+      const pillarMask = document.getElementById('pillarbox-mask');
+      let scaleMode = 'full';
+
+      function updateStretchPreview() {
+        const [scale, label, dist] = stretchSelect.value.split('|');
+        const num = scaleMode === 'full' ? parseFloat(scale) : 1;
+        st1.style.transform = `scaleX(${num})`;
+        st2.style.transform = `scaleX(${num})`;
+        const inv = (1 / num).toFixed(3);
+        st1.querySelector('.true-circle-overlay').style.transform = `scaleX(${inv})`;
+        st2.querySelector('.true-circle-overlay').style.transform = `scaleX(${inv})`;
+        stretchLabel.textContent = 'Result · ' + label;
+        stretchFactor.textContent = num.toFixed(2) + '×';
+        stretchDistBadge.textContent = scaleMode === 'full' ? ('DISTORTION: ' + dist) : 'DISTORTION: 0% (BARS)';
+        pillarMask.style.inset = scaleMode === 'aspect' ? '0 14%' : (scaleMode === 'center' ? '12% 18%' : '0');
+      }
+
+      stretchSelect.addEventListener('change', updateStretchPreview);
+      document.querySelectorAll('.seg-btn[data-scale-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          scaleMode = btn.dataset.scaleMode;
+          updateStretchPreview();
+        });
+      });
+
+      const sVal = document.getElementById('sens-val');
+      const sDpi = document.getElementById('sens-dpi');
+      const sNew = document.getElementById('sens-new-dpi');
+      function calcSens() {
+        const sens = Math.max(0.001, parseFloat(sVal.value) || 0.35);
+        const dpi = Math.max(100, parseFloat(sDpi.value) || 800);
+        const newDpi = Math.max(100, parseFloat(sNew.value) || 1600);
+        const edpi = sens * dpi;
+        const cm360 = (360 / (sens * 0.07 * dpi)) * 2.54;
+        document.getElementById('out-edpi').textContent = Math.round(edpi);
+        document.getElementById('out-cm').textContent = cm360.toFixed(2) + ' cm';
+        document.getElementById('out-in').textContent = (cm360 / 2.54).toFixed(2) + ' in';
+        document.getElementById('out-conv').textContent = (edpi / newDpi).toFixed(3);
+      }
+      [sVal, sDpi, sNew].forEach(el => el.addEventListener('input', calcSens));
+
+      const xhairGrid = document.getElementById('xhair-grid');
+      const zoomBtn = document.getElementById('toggle-xhair-zoom');
+      zoomBtn.addEventListener('click', () => {
+        const zoomed = xhairGrid.classList.toggle('zoomed');
+        zoomBtn.textContent = zoomed ? 'Zoom ×1' : 'Zoom ×3';
+      });
+
+      document.getElementById('xhair-search').addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        document.querySelectorAll('.xhair-card').forEach(c => {
+          c.style.display = c.dataset.name.includes(q) ? 'flex' : 'none';
+        });
+      });
+
+      document.querySelectorAll('.fav-star').forEach(star => {
+        star.addEventListener('click', () => {
+          const on = star.classList.toggle('active');
+          star.textContent = on ? '★' : '☆';
+        });
+      });
+
+      document.querySelectorAll('.copy-xhair').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.code); } catch {}
+          showToast('Crosshair code copied to clipboard');
+        });
+      });
+
+      document.getElementById('run-net-demo').addEventListener('click', () => {
+        const bars = document.querySelectorAll('#net-bars .net-bar');
+        document.getElementById('net-title').textContent = 'Testing connection...';
+        let ticks = 0;
+        const iv = setInterval(() => {
+          bars.forEach(b => { b.style.height = (25 + Math.random() * 68).toFixed(0) + '%'; });
+          ticks++;
+          if (ticks > 9) {
+            clearInterval(iv);
+            document.getElementById('net-title').textContent = 'Optimal for VALORANT';
+            document.getElementById('net-dl').textContent = (890 + Math.random() * 70).toFixed(1) + ' Mbps';
+            document.getElementById('net-ul').textContent = (860 + Math.random() * 75).toFixed(1) + ' Mbps';
+            const low = (7.8 + Math.random() * 2.1).toFixed(1);
+            document.getElementById('net-ping').textContent = `${(parseFloat(low) + 1.4).toFixed(1)} / ${low} ms`;
+            document.getElementById('net-jit').textContent = (0.8 + Math.random() * 0.7).toFixed(1) + ' ms';
+            bars.forEach(b => { b.style.height = (32 + Math.random() * 14).toFixed(0) + '%'; });
+            showToast('Network check finished — Grade A');
+          }
+        }, 120);
+      });
+
+      const compareStage = document.getElementById('compare-stage');
+      let dragging = false;
+      function setSplit(clientX) {
+        const r = compareStage.getBoundingClientRect();
+        const pct = Math.min(92, Math.max(8, ((clientX - r.left) / r.width) * 100));
+        compareStage.style.setProperty('--split', pct.toFixed(2) + '%');
+      }
+      compareStage.addEventListener('pointerdown', (e) => { dragging = true; setSplit(e.clientX); });
+      window.addEventListener('pointermove', (e) => { if (dragging) setSplit(e.clientX); }, { passive: true });
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      function applyChangelogFilter(filter) {
+        document.querySelectorAll('.release-item').forEach(item => {
+          item.style.display = (filter === 'all' || item.dataset.series === filter) ? 'block' : 'none';
+        });
+      }
+
+      const filterChips = document.querySelectorAll('.filter-chip');
+      filterChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          filterChips.forEach(c => c.classList.toggle('active', c === chip));
+          applyChangelogFilter(chip.dataset.filter);
+        });
+      });
+
+      document.querySelectorAll('.faq-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = btn.parentElement;
+          const body = item.querySelector('.faq-body');
+          const open = item.classList.toggle('open');
+          body.style.maxHeight = open ? body.scrollHeight + 'px' : '0px';
+        });
+      });
+
+      const backdrop = document.getElementById('cmd-backdrop');
+      const cmdInput = document.getElementById('cmd-input');
+      const cmdItems = document.querySelectorAll('.cmd-item');
+      function openCmd() {
+        backdrop.classList.add('open');
+        cmdInput.value = '';
+        cmdItems.forEach(i => i.style.display = 'flex');
+        setTimeout(() => cmdInput.focus(), 20);
+      }
+      function closeCmd() { backdrop.classList.remove('open'); }
+      document.getElementById('open-cmd').addEventListener('click', openCmd);
+      backdrop.addEventListener('click', e => { if (e.target === backdrop) closeCmd(); });
+      window.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          backdrop.classList.contains('open') ? closeCmd() : openCmd();
+        } else if (e.key === 'Escape') {
+          closeCmd();
+        }
+      });
+      cmdInput.addEventListener('input', () => {
+        const q = cmdInput.value.toLowerCase().trim();
+        cmdItems.forEach(item => {
+          item.style.display = item.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+        });
+      });
+      cmdItems.forEach(item => {
+        item.addEventListener('click', () => {
+          const [type, val] = item.dataset.action.split(':');
+          closeCmd();
+          if (type === 'scroll') document.querySelector(val)?.scrollIntoView({ behavior: 'smooth' });
+          else if (type === 'tab') {
+            document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' });
+            switchAppTab(val);
+          }
+        });
+      });
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            if (entry.target.id === 'perf-card') {
+              entry.target.querySelectorAll('.bar-fill').forEach(bar => { bar.style.width = bar.dataset.width; });
+            }
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // Live Sync: Downloads + Changelog from GitHub Releases (sheluvmoza/hbe-releases)
+      const ghStatus = document.getElementById('gh-sync-status');
+      fetch('https://api.github.com/repos/sheluvmoza/hbe-releases/releases?per_page=10')
+        .then(r => r.ok ? r.json() : null)
+        .then(releases => {
+          if (!Array.isArray(releases) || releases.length === 0) {
+            ghStatus.textContent = 'Showing local changelog';
+            return;
+          }
+
+          const latest = releases.find(r => !r.draft && !r.prerelease) || releases[0];
+          if (latest && latest.tag_name) {
+            const ver = latest.tag_name.startsWith('v') ? latest.tag_name : 'v' + latest.tag_name;
+            document.getElementById('nav-version-tag').textContent = ver;
+            document.getElementById('hero-ver-label').textContent = ver;
+            document.getElementById('mock-ver-tag').textContent = ver;
+            document.getElementById('dl-version-pill').textContent = 'Latest: ' + ver;
+
+            if (latest.published_at) {
+              const dt = new Date(latest.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+              document.getElementById('dl-date-tag').textContent = 'Released ' + dt;
+            }
+
+            if (Array.isArray(latest.assets)) {
+              const setupAsset = latest.assets.find(a => /setup.*\.exe$/i.test(a.name) || /\.exe$/i.test(a.name));
+              const portAsset = latest.assets.find(a => /portable.*\.zip$/i.test(a.name) || /\.zip$/i.test(a.name));
+              if (setupAsset) {
+                const btnSetup = document.getElementById('btn-download-setup');
+                btnSetup.href = setupAsset.browser_download_url;
+                const mb = (setupAsset.size / (1024 * 1024)).toFixed(1);
+                btnSetup.textContent = `Download ${setupAsset.name} (${mb} MB)`;
+              }
+              if (portAsset) {
+                const btnPort = document.getElementById('btn-download-portable');
+                btnPort.href = portAsset.browser_download_url;
+                const mb = (portAsset.size / (1024 * 1024)).toFixed(1);
+                btnPort.textContent = `Portable (${mb} MB)`;
+              }
+            }
+          }
+
+          // Render GitHub Releases into Changelog safely
+          const container = document.getElementById('github-releases-container');
+          container.innerHTML = '';
+          releases.filter(r => !r.draft).forEach((rel, idx) => {
+            const art = document.createElement('article');
+            art.className = 'release-item reveal visible';
+            art.dataset.series = 'github';
+
+            const head = document.createElement('div');
+            head.className = 'release-head';
+
+            const verWrap = document.createElement('div');
+            verWrap.className = 'release-ver';
+
+            const code = document.createElement('code');
+            code.textContent = rel.tag_name || rel.name || 'Release';
+            verWrap.appendChild(code);
+
+            if (idx === 0) {
+              const badge = document.createElement('span');
+              badge.className = 'release-badge latest';
+              badge.textContent = 'Latest';
+              verWrap.appendChild(badge);
+            }
+            head.appendChild(verWrap);
+
+            if (rel.published_at) {
+              const dateBadge = document.createElement('span');
+              dateBadge.className = 'release-badge';
+              dateBadge.textContent = new Date(rel.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+              head.appendChild(dateBadge);
+            }
+
+            art.appendChild(head);
+
+            const ul = document.createElement('ul');
+            ul.className = 'release-notes';
+            const lines = (rel.body || 'Published on GitHub Releases.')
+              .split(/\r?\n/)
+              .map(l => l.replace(/^[-*•]\s*/, '').trim())
+              .filter(Boolean);
+
+            lines.slice(0, 8).forEach(line => {
+              const li = document.createElement('li');
+              li.textContent = line;
+              ul.appendChild(li);
+            });
+
+            art.appendChild(ul);
+            container.appendChild(art);
+          });
+
+          ghStatus.textContent = `Synced ${releases.length} GitHub release(s)`;
+        })
+        .catch(() => {
+          ghStatus.textContent = 'Offline / fallback changelog';
+        });
+    })();
+  </script>
+</body>
+</html>
